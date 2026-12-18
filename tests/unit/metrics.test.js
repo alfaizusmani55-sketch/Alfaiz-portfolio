@@ -17,6 +17,7 @@ describe('formulas with sample numbers', () => {
 
   it('more sample numbers (decimals)', () => {
     expect(ctr(37, 1523)).toBeCloseTo(2.4294, 4);
+    expect(ctr(210, 15400)).toBeCloseTo(1.3636, 4);
     expect(cpc(1250.5, 210)).toBeCloseTo(5.9548, 4);
     expect(cpm(1250.5, 15400)).toBeCloseTo(81.2013, 4);
     expect(cpl(1250.5, 14)).toBeCloseTo(89.3214, 4);

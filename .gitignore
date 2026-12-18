@@ -10,3 +10,4 @@ playwright-report/
 tests/e2e/screenshots/*.png
 !tests/e2e/screenshots/.gitkeep
 .DS_Store
+tests/e2e/results.json
