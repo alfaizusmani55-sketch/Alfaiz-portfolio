@@ -1,0 +1,12 @@
+node_modules/
+client/dist/
+data/
+*.db
+*.db-wal
+*.db-shm
+.env
+test-results/
+playwright-report/
+tests/e2e/screenshots/*.png
+!tests/e2e/screenshots/.gitkeep
+.DS_Store

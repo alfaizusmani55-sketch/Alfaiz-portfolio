@@ -1,0 +1,5 @@
+id,created_time,ad_id,ad_name,adset_id,adset_name,campaign_id,campaign_name,form_id,form_name,is_organic,platform,what_is_your_budget?,when_do_you_want_to_start?,full_name,phone_number,email,city
+l:1001,2026-12-10T10:15:00+05:30,ag:1,Carousel A,as:1,Pune 25-45,c:1,Winter Offer - Leads,f:1,Winter form,false,ig,Under 50k,This month,Rahul Sharma,p:+919812345678,rahul@example.com,Pune
+l:1002,2026-12-10T12:40:00+05:30,ag:2,Video B,as:1,Pune 25-45,c:1,Winter Offer - Leads,f:1,Winter form,false,fb,50k-1L,Next month,Priya Nair,9876543210,priya@example.com,Pune
+l:1003,2026-12-11T09:05:00+05:30,ag:2,Video B,as:1,Pune 25-45,c:1,Winter Offer - Leads,f:1,Winter form,false,fb,Above 1L,Just looking,,,,Pune
+l:1002,2026-12-10T12:40:00+05:30,ag:2,Video B,as:1,Pune 25-45,c:1,Winter Offer - Leads,f:1,Winter form,false,fb,50k-1L,Next month,Priya Nair,9876543210,priya@example.com,Pune
