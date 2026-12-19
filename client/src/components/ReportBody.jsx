@@ -1,6 +1,6 @@
 // The body of a client report, shared by the in-app view and the public share link.
 import { Trophy, TrendingDown, Image as ImageIcon } from 'lucide-react';
-import { Kpi, StageBadge } from './ui.jsx';
+import { Kpi, StageBadge, DemoNote } from './ui.jsx';
 import { ChartCard, DailySpendLeads } from './Charts.jsx';
 import { fmtMoney, fmtInt, fmtCost, fmtPct, fmtRoas, STAGES } from '@shared/format.js';
 
@@ -30,6 +30,7 @@ export default function ReportBody({ data }) {
   const p = data.leadsPipeline;
   return (
     <div className="stack" data-testid="report-body">
+      {data.hasDemoData && <DemoNote>This report includes Meta demo data: sample numbers, not real ad results. It cannot be emailed to the client.</DemoNote>}
       <div className="kpi-row kpi-row-4">
         <Kpi label="Ad spend" value={fmtMoney(t.spend)} delta={c.spend} metric="spend" />
         <Kpi label="Leads" value={fmtInt(t.leads)} delta={c.leads} metric="leads" />

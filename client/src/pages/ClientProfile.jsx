@@ -8,7 +8,7 @@ import { useApi } from '../lib/hooks.js';
 import { useAuth, useFilters, useRefresh, useToast } from '../lib/app-context.jsx';
 import { get, post, put, del } from '../lib/api.js';
 import { useActions } from '../components/Actions.jsx';
-import { Loading, ErrorBox, Tabs, Kpi, Menu, Confirm, StatusBadge, Avatar, Modal, Field, Callout, DateRangePicker } from '../components/ui.jsx';
+import { Loading, ErrorBox, Tabs, Kpi, Menu, Confirm, StatusBadge, Avatar, Modal, Field, Callout, DateRangePicker, DemoNote } from '../components/ui.jsx';
 import { ChartCard, DailySpendLeads } from '../components/Charts.jsx';
 import { BudgetMeter } from './Clients.jsx';
 import { CampaignAnalytics } from './Campaigns.jsx';
@@ -209,10 +209,14 @@ function MetaCard({ client: c, onChanged }) {
   const { bump } = useRefresh();
   const [params, setParams] = useSearchParams();
   const [choose, setChoose] = useState(params.get('meta') === 'choose');
-  const [busy, setBusy] = useState(false);
+  const [busy, setBusy] = useState('');
   const [confirm, setConfirm] = useState(false);
-  const enabled = auth.app?.features?.meta;
+  const f = auth.app?.features || {};
+  const enabled = f.meta;
+  const mode = f.metaMode; // 'demo' | 'live' | 'off'
+  const connectBy = f.metaConnect; // 'demo' | 'token' | 'oauth'
   const m = c.meta;
+  const isDemo = m?.mode === 'demo';
 
   useEffect(() => {
     if (params.get('meta') === 'cancelled') toast('Meta connection was cancelled', 'error');
@@ -220,43 +224,81 @@ function MetaCard({ client: c, onChanged }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  async function sync() {
-    setBusy(true);
-    try { const r = await post('/meta/sync', { client_id: c.id }); toast(`Synced ${r.records ?? 0} rows from Meta`); bump(); onChanged(); } catch (e) { toast(e.message, 'error'); } finally { setBusy(false); }
+  async function run(kind, fn) {
+    setBusy(kind);
+    try { await fn(); } catch (e) { toast(e.message, 'error'); } finally { setBusy(''); }
   }
+
+  const connect = () => run('connect', async () => {
+    const r = await post('/meta/connect', { client_id: c.id });
+    if (r.next === 'oauth') { window.location.href = r.url; return; }
+    onChanged();
+    setChoose(true);
+  });
+
+  const sync = () => run('sync', async () => {
+    const r = await post('/meta/sync', { client_id: c.id });
+    const leads = r.leads ? `, ${r.leads.created} new lead${r.leads.created === 1 ? '' : 's'}` : '';
+    toast(`Synced ${r.rows} day${r.rows === 1 ? '' : 's'} of ad results (${r.created} new, ${r.updated} updated)${leads}${r.demo ? ' · demo data' : ''}`);
+    if (r.warning) toast(r.warning, 'error');
+    bump(); onChanged();
+  });
+
+  const simulate = () => run('lead', async () => {
+    const r = await post('/meta/demo/lead', { client_id: c.id });
+    toast(`New demo lead: ${r.lead.name} (${r.lead.ad_name || 'Lead form'})`);
+    bump();
+  });
 
   return (
     <div className="card card-pad stack-sm" data-testid="meta-card">
-      <div className="spread"><h3><Plug style={{ width: 16, height: 16, verticalAlign: -3 }} /> Meta API <span className="badge badge-gray" style={{ marginLeft: 4 }}>Optional</span></h3></div>
-      {!enabled && <div className="small muted">Not set up on this server. Manual entry and CSV import work fully without it. An admin can enable it in Settings → Meta API.</div>}
+      <div className="spread">
+        <h3><Plug style={{ width: 16, height: 16, verticalAlign: -3 }} /> Meta API <span className="badge badge-gray" style={{ marginLeft: 4 }}>Optional</span></h3>
+        {isDemo && <span className="badge src-demo">Demo</span>}
+      </div>
+      {!enabled && <div className="small muted">Not set up on this server. Manual entry and CSV import work fully without it. An admin can add a Meta access token in Settings → Meta API.</div>}
       {enabled && !m && (
         <>
-          <div className="small muted">Connect this client’s ad account with Facebook Login to sync ad results automatically (ads_read) and receive Lead Ads instantly.</div>
-          <div><a className="btn btn-primary btn-sm" href={`/api/meta/connect?client_id=${c.id}`}><Plug />Connect Meta</a></div>
+          {mode === 'demo' ? (
+            <div className="small muted">No Meta account yet? Try it with a <b>demo ad account</b>: sample ad results and leads, marked “Demo” everywhere. When a real access token is added in Settings → Meta API, demo data is removed and real data is used.</div>
+          ) : (
+            <div className="small muted">Connect this client’s ad account to sync ad results automatically (ads_read) and bring in Lead Ads leads.</div>
+          )}
+          <div>
+            <button className="btn btn-primary btn-sm" onClick={connect} disabled={busy === 'connect'} data-testid="meta-connect">
+              <Plug />{connectBy === 'demo' ? 'Connect demo account' : connectBy === 'oauth' ? 'Connect with Facebook' : 'Connect ad account'}
+            </button>
+          </div>
         </>
       )}
       {enabled && m && (
         <>
           <div className="small">
             <div><b>{m.ad_account_name || 'No ad account chosen yet'}</b>{m.ad_account_id && <span className="muted"> · act_{m.ad_account_id}</span>}</div>
-            <div className="muted">Status: {m.status}{m.last_synced_at ? ` · last sync ${fmtDateTime(m.last_synced_at)}` : ''}</div>
-            {m.last_error && <div className="text-crit">{m.last_error}</div>}
+            {m.page_name && <div className="muted">Lead Ads Page: {m.page_name}</div>}
+            <div className="muted">Status: {m.status}{m.last_synced_at ? ` · last sync ${fmtDateTime(m.last_synced_at)}` : ' · not synced yet'}</div>
+            {m.last_error && <div className={m.status === 'error' ? 'text-crit' : 'text-warn'}>{m.last_error}</div>}
+            {isDemo && <div className="muted" style={{ marginTop: 4 }}>Demo data: sample numbers, not real results. Reports with demo data can’t be emailed to the client.</div>}
           </div>
           <div className="row-wrap">
-            {m.ad_account_id ? <button className="btn btn-sm" onClick={sync} disabled={busy}><RefreshCw />{busy ? 'Syncing…' : 'Sync now'}</button> : null}
+            {m.ad_account_id ? <button className="btn btn-sm" onClick={sync} disabled={Boolean(busy)} data-testid="meta-sync"><RefreshCw />{busy === 'sync' ? 'Syncing…' : 'Sync now'}</button> : null}
+            {isDemo && m.page_id && <button className="btn btn-sm" onClick={simulate} disabled={Boolean(busy)} data-testid="meta-demo-lead"><UserPlus />{busy === 'lead' ? 'Adding…' : 'Simulate new lead'}</button>}
             <button className="btn btn-sm" onClick={() => setChoose(true)}>{m.ad_account_id ? 'Change account' : 'Choose ad account'}</button>
             <button className="btn btn-sm btn-danger" onClick={() => setConfirm(true)}><Unplug />Disconnect</button>
           </div>
         </>
       )}
-      {choose && enabled && <ChooseAccount clientId={c.id} onClose={() => setChoose(false)} onDone={() => { setChoose(false); onChanged(); }} />}
-      {confirm && <Confirm title="Disconnect Meta?" confirmLabel="Disconnect" message="Automatic sync and Lead Ads stop for this client. Data already synced stays. The stored token is deleted." onClose={() => setConfirm(false)}
-        onConfirm={async () => { try { await del('/meta/connection', { client_id: c.id }); toast('Meta disconnected'); onChanged(); } catch (e) { toast(e.message, 'error'); } }} />}
+      {choose && enabled && m !== null && <ChooseAccount clientId={c.id} demo={isDemo || connectBy === 'demo'} onClose={() => setChoose(false)} onDone={() => { setChoose(false); onChanged(); }} />}
+      {confirm && <Confirm title="Disconnect Meta?" confirmLabel="Disconnect"
+        message={isDemo ? 'This removes the demo account and all its demo numbers and demo leads for this client. Your real data is not touched.' : 'Automatic sync and Lead Ads stop for this client. Data already synced stays. Any stored token for this client is deleted.'}
+        onClose={() => setConfirm(false)}
+        onConfirm={async () => { try { await del('/meta/connection', { client_id: c.id }); toast('Meta disconnected'); bump(); onChanged(); } catch (e) { toast(e.message, 'error'); } }} />}
     </div>
   );
 }
 
-function ChooseAccount({ clientId, onClose, onDone }) {
+function ChooseAccount({ clientId, demo, onClose, onDone }) {
+  const { bump } = useRefresh();
   const toast = useToast();
   const { data, error, loading } = useApi('/meta/accounts', { client_id: clientId });
   const [account, setAccount] = useState('');
@@ -264,11 +306,20 @@ function ChooseAccount({ clientId, onClose, onDone }) {
   const [busy, setBusy] = useState(false);
   async function save() {
     setBusy(true);
-    try { await post('/meta/select', { client_id: clientId, ad_account_id: account, page_id: page || null }); toast('Ad account connected. Syncing starts now.'); onDone(); } catch (e) { toast(e.message, 'error'); } finally { setBusy(false); }
+    try {
+      const r = await post('/meta/select', { client_id: clientId, ad_account_id: account, page_id: page || null });
+      for (const w of r.warnings || []) toast(w, 'error');
+      // Fetch the first 30 days straight away
+      const s = await post('/meta/sync', { client_id: clientId });
+      toast(`Connected. Synced ${s.rows} day${s.rows === 1 ? '' : 's'} of ad results${s.leads ? ` and ${s.leads.created} lead${s.leads.created === 1 ? '' : 's'}` : ''}.`);
+      bump();
+      onDone();
+    } catch (e) { toast(e.message, 'error'); onDone(); } finally { setBusy(false); }
   }
   return (
-    <Modal title="Choose ad account" onClose={onClose} footer={<><button className="btn" onClick={onClose}>Cancel</button><button className="btn btn-primary" disabled={!account || busy} onClick={save}>{busy ? 'Saving…' : 'Connect'}</button></>}>
+    <Modal title={demo ? 'Choose a demo ad account' : 'Choose ad account'} onClose={onClose} footer={<><button className="btn" onClick={onClose}>Cancel</button><button className="btn btn-primary" disabled={!account || busy} onClick={save}>{busy ? 'Connecting…' : 'Connect'}</button></>}>
       <div className="stack">
+        {demo && <DemoNote>These are sample accounts from the built-in demo. Pick the one closest to this client’s business.</DemoNote>}
         <ErrorBox error={error} />
         {loading && <Loading />}
         {data && (
@@ -276,13 +327,13 @@ function ChooseAccount({ clientId, onClose, onDone }) {
             <Field label="Ad account" htmlFor="ma-acc">
               <select id="ma-acc" className="select" value={account} onChange={(e) => setAccount(e.target.value)}>
                 <option value="">Choose…</option>
-                {data.accounts.map((a) => <option key={a.id} value={a.id}>{a.name} ({a.id}, {a.currency})</option>)}
+                {data.accounts.map((a) => <option key={a.id} value={a.id} disabled={a.in_use}>{a.name} ({a.id}, {a.currency}){a.in_use ? ' – used by another client' : ''}</option>)}
               </select>
             </Field>
-            <Field label="Facebook Page for Lead Ads (optional)" htmlFor="ma-page" help="New leads from this Page’s lead forms arrive automatically.">
+            <Field label="Facebook Page for Lead Ads (optional)" htmlFor="ma-page" help="New leads from this Page’s lead forms are fetched with every sync (and instantly when the webhook is set up).">
               <select id="ma-page" className="select" value={page} onChange={(e) => setPage(e.target.value)}>
                 <option value="">None</option>
-                {data.pages.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
+                {data.pages.map((p) => <option key={p.id} value={p.id} disabled={p.in_use}>{p.name}{p.in_use ? ' – used by another client' : ''}</option>)}
               </select>
             </Field>
           </>

@@ -28,7 +28,7 @@ export default function campaignRoutes(ctx) {
   r.get('/campaigns', requireAuth, (req, res) => {
     const range = parseRange(req.query, ctx.today());
     const clientIds = resolveClientIds(db, req.user, req.query.client_id, { includeArchived: Boolean(req.query.client_id) });
-    const source = ['manual', 'csv', 'api'].includes(req.query.source) ? req.query.source : undefined;
+    const source = ['manual', 'csv', 'api', 'demo'].includes(req.query.source) ? req.query.source : undefined;
     const status = ['active', 'paused', 'completed'].includes(req.query.status) ? req.query.status : undefined;
     const tree = campaignTree(db, clientIds, {
       ...range, source, status, objective: req.query.objective || undefined, includeEmpty: req.query.include_empty === '1', q: req.query.q,

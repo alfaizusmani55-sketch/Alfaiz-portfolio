@@ -5,6 +5,7 @@ import { validate, HttpError } from '../lib/http.js';
 import { saveSettings } from '../db/index.js';
 import { emailLayout } from '../lib/mailer.js';
 import { metaEnabled } from '../config.js';
+import { metaMode } from '../lib/meta.js';
 
 const settingsSchema = z.object({
   agency_name: z.string().trim().min(1).max(120),
@@ -38,6 +39,7 @@ export default function settingsRoutes(ctx) {
         smtp_configured: ctx.mailer.configured,
         smtp_from: config.smtp.from,
         meta_enabled: metaEnabled(config),
+        meta_mode: metaMode(ctx),
         meta_graph_version: config.meta.graphVersion,
         app_url: config.appUrl,
         webhook_url: `${config.appUrl}/api/meta/webhook`,

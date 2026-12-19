@@ -2,7 +2,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import { Wallet, Users, Target, Megaphone, Building2, AlertTriangle, AlertOctagon, CalendarClock, ArrowRight, PenLine, Upload, Percent } from 'lucide-react';
 import { useApi } from '../lib/hooks.js';
 import { useAuth, useFilters } from '../lib/app-context.jsx';
-import { Kpi, Loading, ErrorBox, DateRangePicker, Empty, StageBadge, SourceBadge } from '../components/ui.jsx';
+import { Kpi, Loading, ErrorBox, DateRangePicker, Empty, StageBadge, SourceBadge, DemoNote } from '../components/ui.jsx';
 import { ChartCard, DailySpendLeads, RankedBars, RankedTable } from '../components/Charts.jsx';
 import { ClientSelect, useActions } from '../components/Actions.jsx';
 import { fmtMoney, fmtInt, fmtCost, fmtRange, fmtDateTime, fmtPct } from '@shared/format.js';
@@ -43,6 +43,7 @@ export default function Dashboard() {
       {loading && !data && <Loading />}
       {data && (
         <>
+          {data.hasDemoData && <DemoNote>This period includes Meta demo data (sample numbers, not real ad results). It disappears when a real Meta access token is added.</DemoNote>}
           <div className="kpi-row" data-testid="kpis">
             <Kpi testId="kpi-spend" label="Ad spend" icon={Wallet} value={fmtMoney(t.spend)} delta={data.changes.spend} metric="spend" />
             <Kpi testId="kpi-leads" label="Leads" icon={Users} value={fmtInt(t.leads)} delta={data.changes.leads} metric="leads" />

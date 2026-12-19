@@ -80,16 +80,28 @@ async function connect(agent = admin, clientId = 1) {
 
 const sign = (raw) => `sha256=${crypto.createHmac('sha256', APP_SECRET).update(raw).digest('hex')}`;
 
-describe('without Meta set up (the default)', () => {
+describe('with Meta switched off (META_DEMO=false and no token or app)', () => {
   it('everything else works; Meta endpoints explain how to enable it', async () => {
-    const off = makeTestApp();
+    const off = makeTestApp({ overrides: { meta: { appId: '', appSecret: '', graphVersion: 'v23.0', webhookVerifyToken: '', redirectUri: '', demo: false } } });
     const a = await off.login('admin');
-    expect((await a.get('/api/meta/status?client_id=1')).body).toEqual({ enabled: false, connection: null });
+    expect((await a.get('/api/meta/status?client_id=1')).body).toEqual({ enabled: false, mode: 'off', connect: null, connection: null });
     const res = await a.get('/api/meta/connect?client_id=1');
     expect(res.status).toBe(400);
     expect(res.body.error).toMatch(/META_APP_ID/);
+    const post = await a.post('/api/meta/connect', { client_id: 1 });
+    expect(post.status).toBe(400);
+    expect(post.body.error).toMatch(/access token/);
     expect((await request(off.app).post('/api/meta/webhook').send('{}')).status).toBe(404);
-    expect((await a.get('/api/auth/me')).body.app.features.meta).toBe(false);
+    expect((await a.get('/api/auth/me')).body.app.features).toMatchObject({ meta: false, metaMode: 'off', metaConnect: null });
+  });
+});
+
+describe('with the Meta app set up (live mode, Facebook Login)', () => {
+  it('reports live mode and connects clients with Facebook Login', async () => {
+    expect((await admin.get('/api/meta/status?client_id=1')).body).toMatchObject({ enabled: true, mode: 'live', connect: 'oauth' });
+    const res = await admin.post('/api/meta/connect', { client_id: 1 });
+    expect(res.body).toEqual({ next: 'oauth', url: '/api/meta/connect?client_id=1' });
+    expect((await admin.post('/api/meta/demo/lead', { client_id: 1 })).status).toBe(400);
   });
 });
 
@@ -156,8 +168,8 @@ describe('ad account, sync and tokens', () => {
     await connect();
     const res = await admin.get('/api/meta/accounts?client_id=1');
     expect(res.status).toBe(200);
-    expect(res.body.accounts).toEqual([{ id: '111222', name: 'Greenleaf Ads', currency: 'INR' }]);
-    expect(res.body.pages).toEqual([{ id: '999', name: 'Greenleaf Café Page' }]);
+    expect(res.body.accounts).toEqual([{ id: '111222', name: 'Greenleaf Ads', currency: 'INR', in_use: false }]);
+    expect(res.body.pages).toEqual([{ id: '999', name: 'Greenleaf Café Page', in_use: false }]);
     expect(JSON.stringify(res.body)).not.toMatch(/TOKEN/);
   });
 
@@ -171,7 +183,9 @@ describe('ad account, sync and tokens', () => {
     expect(sub.body.get('access_token')).toBe(PAGE_TOKEN);
     const row = t.db.prepare('SELECT page_token_encrypted FROM meta_connections WHERE client_id = 1').get();
     expect(row.page_token_encrypted).not.toContain(PAGE_TOKEN);
-    expect((await admin.post('/api/meta/select', { client_id: 1, ad_account_id: '000' })).status).toBe(502);
+    const missing = await admin.post('/api/meta/select', { client_id: 1, ad_account_id: '000' });
+    expect(missing.status).toBe(400);
+    expect(missing.body.error).toMatch(/not available/);
   });
 
   it('sync saves API data (source = API) across result pages; API beats CSV and manual for the same day', async () => {
@@ -204,6 +218,7 @@ describe('ad account, sync and tokens', () => {
     const res = await admin.post('/api/meta/sync', { client_id: 1 });
     expect(res.status).toBe(502);
     expect(res.body.error).toMatch(/Session has expired/);
+    expect(res.body.error).toMatch(/Paste a new token/); // expired tokens get a clear next step
     const c = (await admin.get('/api/clients/1')).body.client.meta;
     expect(c).toMatchObject({ status: 'error' });
     expect(c.last_error).toMatch(/expired/);

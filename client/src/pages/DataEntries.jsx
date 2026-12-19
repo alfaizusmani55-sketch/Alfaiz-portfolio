@@ -59,7 +59,7 @@ export function RecordsTable({ clientId: fixedClient }) {
           <input placeholder="Search campaign, ad set or ad…" value={q} onChange={(e) => { setQ(e.target.value); setPage(1); }} aria-label="Search entries" />
         </div>
         <select className="select" value={source} onChange={(e) => { setSource(e.target.value); setPage(1); }} aria-label="Source">
-          <option value="">All sources</option><option value="manual">Manual</option><option value="csv">CSV</option><option value="api">API</option>
+          <option value="">All sources</option><option value="manual">Manual</option><option value="csv">CSV</option><option value="api">API</option><option value="demo">Meta demo</option>
         </select>
         <span className="small muted">Showing entries that overlap {fmtRange(f.range.from, f.range.to)}</span>
       </div>
@@ -92,7 +92,7 @@ export function RecordsTable({ clientId: fixedClient }) {
                       <td className="num" data-label="Clicks">{fmtInt(r.clicks)}</td>
                       <td className="num" data-label="Leads">{fmtInt(r.leads)}</td>
                       <td className="num" data-label="CPL">{fmtCost(r.cpl)}</td>
-                      <td data-label="Source"><SourceBadge source={r.source} /></td>
+                      <td data-label="Source"><SourceBadge source={r.source} demo={r.is_demo} /></td>
                       <td data-label="Counted?"><Coverage c={r.coverage} /></td>
                       <td className="actions nowrap">
                         {r.source === 'manual' && <button className="btn btn-ghost btn-sm icon-btn" onClick={() => actions.editRecord(r)} aria-label="Edit entry" title="Edit"><Pencil /></button>}

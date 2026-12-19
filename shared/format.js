@@ -127,7 +127,7 @@ export function telLink(phone, cc = '91') {
   return p ? `tel:+${p}` : null;
 }
 
-export const SOURCE_LABELS = { manual: 'Manual', csv: 'CSV', api: 'API' };
+export const SOURCE_LABELS = { manual: 'Manual', csv: 'CSV', api: 'API', demo: 'Demo' };
 export const STAGES = [
   { id: 'new', label: 'New' },
   { id: 'contacted', label: 'Contacted' },

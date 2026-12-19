@@ -39,11 +39,16 @@ export function loadConfig(overrides = {}) {
       graphVersion: env.META_GRAPH_VERSION || 'v23.0',
       webhookVerifyToken: env.META_WEBHOOK_VERIFY_TOKEN || '',
       redirectUri: env.META_REDIRECT_URI || '',
+      // Optional agency-wide access token (it can also be pasted in Settings → Meta API, which is stored encrypted)
+      accessToken: env.META_ACCESS_TOKEN || '',
+      // Demo mode (built-in sample Meta data) is on until a real token or Meta app is added. META_DEMO=false hides it.
+      demo: env.META_DEMO !== 'false',
     },
     ...overrides,
   };
 }
 
+/** True when Facebook Login (OAuth) is set up: needs the Meta app ID and secret. */
 export function metaEnabled(config) {
   return Boolean(config.meta.appId && config.meta.appSecret);
 }

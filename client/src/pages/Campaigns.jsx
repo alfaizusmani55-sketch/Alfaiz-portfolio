@@ -84,7 +84,7 @@ export function CampaignAnalytics({ clientId: fixedClient }) {
           {data?.objectives?.map((o) => <option key={o} value={o}>{o}</option>)}
         </select>
         <select className="select" value={source} onChange={(e) => setSource(e.target.value)} aria-label="Data source filter" data-testid="filter-source">
-          <option value="">All data sources</option><option value="manual">Manual only</option><option value="csv">CSV only</option><option value="api">API only</option>
+          <option value="">All data sources</option><option value="manual">Manual only</option><option value="csv">CSV only</option><option value="api">API only</option><option value="demo">Meta demo only</option>
         </select>
         <label className="check small"><input type="checkbox" checked={includeEmpty} onChange={(e) => setIncludeEmpty(e.target.checked)} />Show campaigns with no data</label>
       </div>

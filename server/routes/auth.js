@@ -5,12 +5,19 @@ import {
   loginRateLimited, recordLoginFailure, clearLoginFailures, dummyHash,
 } from '../lib/auth.js';
 import { validate, HttpError } from '../lib/http.js';
-import { metaEnabled } from '../config.js';
+import { metaMode, connectMethod } from '../lib/meta.js';
 import { nowIso } from '../db/index.js';
 import { sha256 } from '../lib/crypto.js';
 import { DEMO_PASSWORD } from '../seed.js';
 
 const loginSchema = z.object({ email: z.string().trim().min(1, 'is required').max(200), password: z.string().min(1, 'is required').max(200) });
+
+/** What the screens need to know about Meta. Client logins only learn whether Meta exists, nothing more. */
+function metaFeatures(ctx, user) {
+  const mode = metaMode(ctx);
+  if (user.role === 'client') return { meta: mode !== 'off' };
+  return { meta: mode !== 'off', metaMode: mode, metaConnect: connectMethod(ctx) };
+}
 
 export default function authRoutes(ctx) {
   const { db, config } = ctx;
@@ -65,7 +72,7 @@ export default function authRoutes(ctx) {
       client,
       app: {
         agency_name: s.agency_name, currency: s.currency, timezone: s.timezone, country_code: s.country_code, today: ctx.today(),
-        features: { meta: metaEnabled(config), smtp: ctx.mailer.configured },
+        features: { ...metaFeatures(ctx, req.user), smtp: ctx.mailer.configured },
       },
     });
   });

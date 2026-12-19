@@ -115,9 +115,17 @@ export function Field({ label, help, error, children, className = '', htmlFor })
   );
 }
 
-export function SourceBadge({ source }) {
+/** demo: true shows "Demo" for Meta demo data (sample numbers, not real results). */
+export function SourceBadge({ source, demo }) {
   if (!source) return null;
-  return <span className={`badge src-${source}`} title={`Data source: ${SOURCE_LABELS[source]}`}>{SOURCE_LABELS[source]}</span>;
+  const s = demo ? 'demo' : source;
+  const title = s === 'demo' ? 'Meta demo data: sample numbers, not real results' : `Data source: ${SOURCE_LABELS[s]}`;
+  return <span className={`badge src-${s}`} title={title}>{SOURCE_LABELS[s]}</span>;
+}
+
+/** A small notice shown wherever Meta demo data is included. */
+export function DemoNote({ children }) {
+  return <div className="demo-note" role="note" data-testid="demo-note"><span className="badge src-demo">Demo</span><span>{children || 'Includes Meta demo data: sample numbers, not real ad results.'}</span></div>;
 }
 
 export function StageBadge({ stage }) {

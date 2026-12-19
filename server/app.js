@@ -21,9 +21,12 @@ import billingRoutes from './routes/billing.js';
 import settingsRoutes from './routes/settings.js';
 import publicRoutes from './routes/public.js';
 import metaRoutes, { metaWebhookRoutes } from './routes/meta.js';
+import { switchOffDemoIfLive } from './lib/meta.js';
 
 export function createApp({ db, config, mailer }) {
   const ctx = makeCtx({ db, config, mailer });
+  // Once a real Meta token or app is set up, leftover demo data is removed
+  switchOffDemoIfLive(ctx);
   const app = express();
   app.locals.ctx = ctx;
   app.disable('x-powered-by');

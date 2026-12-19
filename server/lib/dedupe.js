@@ -65,6 +65,7 @@ export function resolveDailyFacts(records, { from, to } = {}) {
       client_id: r.client_id,
       record_id: r.id,
       source: r.source,
+      demo: Boolean(r.is_demo),
     };
     for (const f of BASE_FIELDS) fact[f] = (Number(r[f]) || 0) / days;
     facts.push(fact);

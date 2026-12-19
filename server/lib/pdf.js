@@ -200,6 +200,16 @@ export function renderReportPdf(report, settings = {}) {
   ];
   kpiGrid(doc, kpis, prevLabel);
 
+  // Demo data warning
+  if (d.hasDemoData) {
+    ensureSpace(doc, 40);
+    doc.moveDown(0.3);
+    const wy = doc.y;
+    doc.roundedRect(M, wy, CONTENT_W, 26, 6).fill('#FFF4E5');
+    doc.font('semibold').fontSize(9.5).fillColor('#9A4A0C').text('DEMO DATA: this report includes Meta demo data (sample numbers, not real ad results).', M + 12, wy + 8, { width: CONTENT_W - 24 });
+    doc.y = wy + 34;
+  }
+
   // Summary
   ensureSpace(doc, 80);
   doc.moveDown(0.3);

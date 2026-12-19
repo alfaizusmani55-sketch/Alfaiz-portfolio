@@ -43,6 +43,15 @@ export function ContactButtons({ lead, size = 'btn-sm', labels = true }) {
   const wa = whatsappLink(lead.phone, `Hi ${lead.name ? lead.name.split(' ')[0] : ''}, `, cc);
   if (!tel) return null;
   const stop = (e) => e.stopPropagation();
+  // Demo leads have made-up numbers that could belong to real people, so they are never dialled
+  if (lead.is_demo) {
+    return (
+      <span className="row" style={{ gap: 6 }} title="Demo lead: the phone number is made up, so Call and WhatsApp are switched off.">
+        <button type="button" className={`btn ${size} ${labels ? '' : 'icon-btn'}`} disabled aria-label="Call (off for demo leads)" data-testid="call-btn"><Phone />{labels && 'Call'}</button>
+        <button type="button" className={`btn ${size} ${labels ? '' : 'icon-btn'}`} disabled aria-label="WhatsApp (off for demo leads)" data-testid="wa-btn"><MessageCircle />{labels && 'WhatsApp'}</button>
+      </span>
+    );
+  }
   return (
     <span className="row" style={{ gap: 6 }} onPointerDown={stop} onKeyDown={stop}>
       <a className={`btn ${size} btn-call ${labels ? '' : 'icon-btn'}`} href={tel} onClick={stop} aria-label={`Call ${lead.name || lead.phone}`} data-testid="call-btn"><Phone />{labels && 'Call'}</a>
@@ -116,7 +125,7 @@ export function LeadsView({ clientId: fixedClient, embedded = false }) {
               </select>
             )}
             <select className="select" value={source} onChange={(e) => setSource(e.target.value)} aria-label="Lead source">
-              <option value="">All sources</option><option value="manual">Manual</option><option value="csv">CSV</option><option value="api">Meta Lead Ads (API)</option>
+              <option value="">All sources</option><option value="manual">Manual</option><option value="csv">CSV</option><option value="api">Meta Lead Ads (API)</option><option value="demo">Meta demo</option>
             </select>
             {auth.isStaff && (
               <select className="select" value={assigned} onChange={(e) => setAssigned(e.target.value)} aria-label="Assigned to">
@@ -256,7 +265,7 @@ function LeadCardBody({ lead, multiClient, overlay }) {
       <div className="m ellipsis">{lead.campaign || 'No campaign'}{lead.ad ? ` · ${lead.ad}` : ''}</div>
       <div className="m">{fmtDateTime(lead.created_at)}</div>
       <div className="foot">
-        <span className="row" style={{ gap: 6 }}>{lead.follow_up_at && lead.stage !== 'converted' && lead.stage !== 'lost' ? <DueBadge iso={lead.follow_up_at} /> : <SourceBadge source={lead.source} />}{lead.notes_count > 0 && <span className="m row" style={{ gap: 2 }}><StickyNote style={{ width: 12, height: 12 }} />{lead.notes_count}</span>}</span>
+        <span className="row" style={{ gap: 6 }}>{lead.follow_up_at && lead.stage !== 'converted' && lead.stage !== 'lost' ? <DueBadge iso={lead.follow_up_at} /> : <SourceBadge source={lead.source} demo={lead.is_demo} />}{lead.notes_count > 0 && <span className="m row" style={{ gap: 2 }}><StickyNote style={{ width: 12, height: 12 }} />{lead.notes_count}</span>}</span>
         {!overlay && <ContactButtons lead={lead} size="btn-xs" labels={false} />}
       </div>
     </>
@@ -388,7 +397,7 @@ export function LeadDrawer({ id, onClose }) {
 
   const title = lead ? (lead.name || lead.phone || lead.email || 'Lead') : 'Lead';
   return (
-    <Drawer title={title} subtitle={lead && <span className="row-wrap" style={{ gap: 6 }}><StageBadge stage={lead.stage} /><SourceBadge source={lead.source} />{lead.client_name}</span>} onClose={onClose}
+    <Drawer title={title} subtitle={lead && <span className="row-wrap" style={{ gap: 6 }}><StageBadge stage={lead.stage} /><SourceBadge source={lead.source} demo={lead.is_demo} />{lead.client_name}</span>} onClose={onClose}
       actions={canEdit && lead && <button className="btn btn-ghost btn-sm icon-btn" onClick={() => setConfirm(true)} aria-label="Delete lead" title="Delete lead"><Trash2 /></button>}>
       <ErrorBox error={error} onRetry={reload} />
       {loading && !data && <Loading />}

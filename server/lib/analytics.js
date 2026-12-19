@@ -11,7 +11,7 @@ export function loadRecords(db, clientIds, from, to) {
   if (!clientIds || clientIds.length === 0) return [];
   return db.prepare(`
     SELECT r.id, r.client_id, r.ad_id, r.date_start, r.date_end, r.spend, r.impressions, r.reach, r.clicks,
-           r.leads, r.conversions, r.revenue, r.source, r.updated_at, a.ad_set_id, s.campaign_id
+           r.leads, r.conversions, r.revenue, r.source, r.is_demo, r.updated_at, a.ad_set_id, s.campaign_id
     FROM performance_records r
     JOIN ads a ON a.id = r.ad_id
     JOIN ad_sets s ON s.id = a.ad_set_id
@@ -23,9 +23,14 @@ export function loadRecords(db, clientIds, from, to) {
 export function getFacts(db, clientIds, { from, to, source } = {}) {
   const records = loadRecords(db, clientIds, from, to);
   let facts = resolveDailyFacts(records, { from, to });
-  if (source) facts = facts.filter((f) => f.source === source);
+  // 'demo' = Meta demo data only; 'api' = real Meta data only
+  if (source === 'demo') facts = facts.filter((f) => f.demo);
+  else if (source) facts = facts.filter((f) => f.source === source && !f.demo);
   return facts;
 }
+
+/** The source label of a fact: demo Meta data is shown as "Demo", not "API". */
+export const factSource = (f) => (f.demo ? 'demo' : f.source);
 
 export function totalsOf(facts) {
   const acc = emptyTotals();
@@ -49,7 +54,7 @@ export function groupTotals(facts, keyFn) {
     if (!m.has(k)) m.set(k, { totals: emptyTotals(), sources: new Set() });
     const g = m.get(k);
     addInto(g.totals, f);
-    g.sources.add(f.source);
+    g.sources.add(factSource(f));
   }
   return m;
 }
@@ -93,8 +98,10 @@ export function dashboardData(db, clientIds, { from, to }) {
     .sort((a, b) => a.cpl - b.cpl)
     .slice(0, 5);
 
-  const bySource = groupTotals(facts, (f) => f.source);
-  const sourceMix = ['manual', 'csv', 'api'].map((s) => ({ source: s, spend: bySource.get(s)?.totals.spend || 0, leads: bySource.get(s)?.totals.leads || 0 }));
+  const bySource = groupTotals(facts, factSource);
+  const sourceMix = ['manual', 'csv', 'api', 'demo']
+    .filter((s) => s !== 'demo' || bySource.has('demo'))
+    .map((s) => ({ source: s, spend: bySource.get(s)?.totals.spend || 0, leads: bySource.get(s)?.totals.leads || 0 }));
 
   return {
     range: { from, to },
@@ -106,6 +113,7 @@ export function dashboardData(db, clientIds, { from, to }) {
     topClients,
     topCampaigns,
     sourceMix,
+    hasDemoData: bySource.has('demo'),
   };
 }
 

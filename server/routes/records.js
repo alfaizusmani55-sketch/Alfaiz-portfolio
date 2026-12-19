@@ -67,7 +67,8 @@ export default function recordRoutes(ctx) {
     if (!clientIds.length) return res.json({ records: [], total: 0, page: 1, pages: 1 });
     const where = [`r.client_id IN (${clientIds.map(() => '?').join(',')})`];
     const params = [...clientIds];
-    if (['manual', 'csv', 'api'].includes(req.query.source)) { where.push('r.source = ?'); params.push(req.query.source); }
+    if (req.query.source === 'demo') where.push('r.is_demo = 1');
+    else if (['manual', 'csv', 'api'].includes(req.query.source)) { where.push('r.source = ? AND r.is_demo = 0'); params.push(req.query.source); }
     if (isValidISODate(req.query.from)) { where.push('r.date_end >= ?'); params.push(req.query.from); }
     if (isValidISODate(req.query.to)) { where.push('r.date_start <= ?'); params.push(req.query.to); }
     if (req.query.q) { where.push('(c.name LIKE ? OR s.name LIKE ? OR a.name LIKE ?)'); const q = `%${req.query.q}%`; params.push(q, q, q); }

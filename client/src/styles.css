@@ -224,6 +224,8 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .src-manual { background: #eef2f0; color: var(--ink-2); border-color: #dde5e2; }
 .src-csv { background: var(--info-bg); color: var(--info-text); border-color: #c9dcf5; }
 .src-api { background: #efeafe; color: #5534c2; border-color: #ddd3fb; }
+.src-demo { background: #fff4e5; color: #9a4a0c; border-color: #f7d6ae; border-style: dashed; }
+.demo-note { display: flex; gap: 8px; align-items: flex-start; background: #fff4e5; color: #7a3d0b; border: 1px dashed #f0c48f; border-radius: 10px; padding: 10px 12px; font-size: 13px; }
 .stage-new { background: var(--info-bg); color: var(--info-text); }
 .stage-contacted { background: var(--warn-bg); color: var(--warn-text); }
 .stage-interested { background: #efeafe; color: #5534c2; }

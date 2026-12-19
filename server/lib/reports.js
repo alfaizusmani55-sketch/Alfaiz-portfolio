@@ -75,6 +75,9 @@ export function buildReportData(db, client, { periodType, from, to, tz = 'Asia/K
 
   const best = pickAd(tree.best);
   const worst = pickAd(tree.worst);
+  // Reports that include Meta demo data are marked, and cannot be emailed to the client
+  const demoLeads = db.prepare('SELECT COUNT(*) FROM leads WHERE client_id = ? AND is_demo = 1 AND created_at >= ? AND created_at < ?').pluck().get(client.id, fromIso, toIso);
+  const hasDemoData = facts.some((f) => f.demo) || demoLeads > 0;
   return {
     version: 1,
     agency: agencyName,
@@ -91,6 +94,7 @@ export function buildReportData(db, client, { periodType, from, to, tz = 'Asia/K
     worst,
     leadsPipeline: { total: crmLeads, byStage, conversionRate: crmLeads ? (byStage.converted / crmLeads) * 100 : null },
     summary: summaryText({ client, periodType, totals, prevTotals, best, targetCpl: client.target_cpl }),
+    hasDemoData,
     generatedAt: nowIso(),
   };
 }

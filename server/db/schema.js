@@ -268,4 +268,26 @@ export const MIGRATIONS = [
   ALTER TABLE meta_connections ADD COLUMN page_token_encrypted TEXT;
   CREATE INDEX idx_meta_page ON meta_connections(page_id);
   `,
+  /* 3: Meta demo mode + agency access token */ `
+  ALTER TABLE performance_records ADD COLUMN is_demo INTEGER NOT NULL DEFAULT 0;
+  ALTER TABLE leads ADD COLUMN is_demo INTEGER NOT NULL DEFAULT 0;
+  -- demo: built-in sample data; token: uses the agency access token; oauth: the client's own Facebook Login
+  ALTER TABLE meta_connections ADD COLUMN mode TEXT NOT NULL DEFAULT 'oauth';
+  ALTER TABLE meta_connections ADD COLUMN leads_synced_at TEXT;
+  CREATE INDEX idx_records_demo ON performance_records(client_id) WHERE is_demo = 1;
+  CREATE INDEX idx_leads_demo ON leads(client_id) WHERE is_demo = 1;
+
+  -- One agency-wide Meta access token (encrypted). Never sent to the browser.
+  CREATE TABLE meta_agency_token (
+    id INTEGER PRIMARY KEY CHECK (id = 1),
+    token_encrypted TEXT NOT NULL,
+    token_last4 TEXT,
+    meta_user_id TEXT,
+    meta_user_name TEXT,
+    expires_at TEXT,
+    scopes TEXT,
+    saved_by INTEGER REFERENCES users(id) ON DELETE SET NULL,
+    saved_at TEXT NOT NULL
+  );
+  `,
 ];

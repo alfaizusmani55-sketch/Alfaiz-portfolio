@@ -96,7 +96,8 @@ export default function leadRoutes(ctx) {
       params.push(fromIso, toIso);
     }
     if (STAGE_IDS.includes(req.query.stage)) { where.push('l.stage = ?'); params.push(req.query.stage); }
-    if (['manual', 'csv', 'api'].includes(req.query.source)) { where.push('l.source = ?'); params.push(req.query.source); }
+    if (req.query.source === 'demo') where.push('l.is_demo = 1');
+    else if (['manual', 'csv', 'api'].includes(req.query.source)) { where.push('l.source = ? AND l.is_demo = 0'); params.push(req.query.source); }
     if (req.query.campaign_id) { where.push('l.campaign_id = ?'); params.push(Number(req.query.campaign_id)); }
     if (req.query.assigned_to === 'me') { where.push('l.assigned_to = ?'); params.push(req.user.id); } else if (req.query.assigned_to === 'none') { where.push('l.assigned_to IS NULL'); } else if (req.query.assigned_to) { where.push('l.assigned_to = ?'); params.push(Number(req.query.assigned_to)); }
     if (req.query.q) {
@@ -160,7 +161,7 @@ export default function leadRoutes(ctx) {
     const header = ['Created', 'Client', 'Name', 'Phone', 'Email', 'Campaign', 'Ad', 'Stage', 'Assigned to', 'Follow-up', 'Source', 'Form answers'];
     const lines = [header.join(',')];
     for (const l of rows) {
-      lines.push([l.created_at, l.client_name, l.name, l.phone, l.email, l.campaign, l.ad, STAGE_LABELS[l.stage], l.assignee_name, l.follow_up_at, l.source,
+      lines.push([l.created_at, l.client_name, l.name, l.phone, l.email, l.campaign, l.ad, STAGE_LABELS[l.stage], l.assignee_name, l.follow_up_at, l.is_demo ? 'demo' : l.source,
         Object.entries(l.form_answers).map(([k, v]) => `${k}: ${v}`).join(' | ')].map(esc).join(','));
     }
     res.set('Content-Type', 'text/csv; charset=utf-8');

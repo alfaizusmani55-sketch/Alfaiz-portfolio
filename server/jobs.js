@@ -1,7 +1,7 @@
 // Background jobs: run every 15 minutes while the server is running.
 //  - check alert rules (and email admins about new alerts if enabled)
 //  - create weekly reports every Monday and monthly reports on the 1st (if enabled)
-//  - sync connected Meta ad accounts every 6 hours (only when the Meta API is configured)
+//  - sync connected Meta ad accounts (ad results + new leads) every hour, in demo or live mode
 import { evaluateAlerts } from './lib/alerts.js';
 import { createReport, reportShareUrl } from './lib/reports.js';
 import { renderReportPdf } from './lib/pdf.js';
@@ -9,8 +9,7 @@ import { emailLayout, escapeHtml } from './lib/mailer.js';
 import { getFacts, totalsOf } from './lib/analytics.js';
 import { lastFullWeek, lastFullMonth } from '../shared/dates.js';
 import { reportEmailHtml, reportFilename } from './routes/reports.js';
-import { metaEnabled } from './config.js';
-import { syncAllMeta } from './lib/meta.js';
+import { syncAllMeta, metaMode } from './lib/meta.js';
 import { nowIso } from './db/index.js';
 
 export async function runAutoReports(ctx) {
@@ -28,7 +27,8 @@ export async function runAutoReports(ctx) {
       if (t.spend === 0 && t.leads === 0) continue; // nothing to report
       const rep = createReport(db, { client, periodType: type, from: p.from, to: p.to, auto: true, tz: s.timezone, agencyName: s.agency_name });
       created.push(rep);
-      if (s.auto_email_reports && client.email) {
+      // Reports with Meta demo data are never emailed to clients
+      if (s.auto_email_reports && client.email && !rep.data.hasDemoData) {
         try {
           const link = reportShareUrl(config.appUrl, rep.share_token);
           await ctx.mailer.send({
@@ -81,7 +81,7 @@ export function startJobs(ctx) {
       const fresh = evaluateAlerts(ctx.db, s, ctx.now());
       await emailNewAlerts(ctx, fresh);
       if (s.auto_reports) await runAutoReports(ctx);
-      if (metaEnabled(ctx.config) && Date.now() - lastMetaSync > 6 * 3600 * 1000) {
+      if (metaMode(ctx) !== 'off' && Date.now() - lastMetaSync > 3600 * 1000) {
         lastMetaSync = Date.now();
         await syncAllMeta(ctx);
       }

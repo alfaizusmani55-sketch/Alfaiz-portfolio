@@ -124,6 +124,7 @@ export default function reportRoutes(ctx) {
   r.post('/reports/:id/email', requireStaff, async (req, res) => {
     const rep = load(intParam(req.params.id), req.user);
     assertClientWrite(db, req.user, rep.client_id);
+    if (rep.data.hasDemoData) throw new HttpError(400, 'This report includes Meta demo data (sample numbers, not real results), so it cannot be emailed. Remove the demo data or connect the real ad account, then create the report again.');
     const body = validate(z.object({ to: z.string().trim().max(500).optional(), message: z.string().max(2000).optional() }), req.body);
     const to = (body.to || rep.client_email || '').split(/[,;\s]+/).filter(Boolean);
     if (!to.length) throw new HttpError(400, 'This client has no email address. Add one to the client or type an address.');

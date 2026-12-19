@@ -34,7 +34,7 @@ export default function ReportView() {
           <div className="page-actions">
             <button className="btn" onClick={() => run(() => download(`/reports/${id}/pdf`, 'report.pdf'))} disabled={busy} data-testid="download-pdf"><Download />Download PDF</button>
             <button className="btn" onClick={async () => { if (await copyText(rep.share_url)) toast('Share link copied'); }} data-testid="copy-link"><Link2 />Copy share link</button>
-            {auth.isStaff && <button className="btn btn-primary" onClick={() => setEmailOpen(true)} data-testid="email-report"><Mail />Email to client</button>}
+            {auth.isStaff && <button className="btn btn-primary" onClick={() => setEmailOpen(true)} disabled={Boolean(rep?.data?.hasDemoData)} title={rep?.data?.hasDemoData ? 'Reports with Meta demo data cannot be emailed' : undefined} data-testid="email-report"><Mail />Email to client</button>}
             {auth.isStaff && (
               <Menu button={({ toggle }) => <button className="btn icon-btn" onClick={toggle} aria-label="More report actions"><MoreHorizontal /></button>}>
                 {(close) => (
