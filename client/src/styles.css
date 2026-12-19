@@ -468,6 +468,7 @@ button, input, select, textarea { font: inherit; color: inherit; }
 
 /* ---------- Additions: wizard, charts, tree table, reports ---------- */
 .text-crit { color: var(--crit-text); }
+.text-warn { color: #9a4a0c; }
 .text-good { color: var(--good-text); }
 .step { display: inline-flex; align-items: center; gap: 6px; padding-right: 10px; }
 .step:not(:last-child)::after { content: ''; width: 22px; height: 1px; background: var(--border-strong); margin-left: 6px; }

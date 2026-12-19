@@ -1,6 +1,8 @@
 # Alfaiz CRM: Test Report
 
-**Result: 238 of 238 checks pass**: 205 automated unit and API tests, plus 33 browser checks in Chrome at desktop and phone size.
+**Result: 265 of 265 checks pass**: 230 automated unit and API tests, plus 35 browser checks in Chrome at desktop and phone size.
+
+Phase 3 (Meta demo mode and the switch to real data with an access token) added 25 automated tests and 2 browser checks; see section 13.
 
 Run them yourself:
 
@@ -160,7 +162,7 @@ Each of the **5 client logins** was tested against **every other client**: 14 ki
 | Client cards: month-to-date spend, CPL and % of budget used | ✅ Pass |
 | Admin creates team members and client logins; duplicate emails and weak passwords are refused | ✅ Pass |
 | **Meta API (optional)**, tested with a fake Meta server: | |
-| · Without Meta set up, everything else works and Meta buttons explain how to enable it | ✅ Pass |
+| · With Meta switched off (`META_DEMO=false`, no token, no app), everything else works and Meta buttons explain how to enable it | ✅ Pass |
 | · Facebook Login asks for `ads_read`; the login link can only be used once, by the same person | ✅ Pass |
 | · Access tokens are stored **encrypted** and **never** appear in any answer to the browser | ✅ Pass |
 | · Sync saves data marked **API** (reads every page of results) and replaces CSV/manual data for the same days; syncing again updates instead of duplicating | ✅ Pass |
@@ -178,7 +180,7 @@ Each of the **5 client logins** was tested against **every other client**: 14 ki
 | Leads board and campaign table work on a phone | ✅ Pass |
 | Screenshots checked by eye (see `tests/e2e/screenshots/` after running `npm run test:e2e`) | ✅ Pass |
 
-## 12. Browser checks (all 33)
+## 12. Browser checks (all 35)
 
 | Check | Result |
 |---|---|
@@ -214,7 +216,36 @@ Each of the **5 client logins** was tested against **every other client**: 14 ki
 | Forms work on a phone ("+ New" → Add ad results) | ✅ Pass |
 | Leads board and campaign table on a phone | ✅ Pass |
 | Client login on a phone | ✅ Pass |
+| Meta demo mode: connect a demo ad account, sync, simulate a lead, and see the Demo label on campaigns, leads and the dashboard | ✅ Pass |
+| Settings → Meta API shows demo mode and the token form; a wrong token is refused | ✅ Pass |
 | No JavaScript errors in the browser during the whole run | ✅ Pass |
+
+## 13. Phase 3: Meta demo mode and access token
+
+Tested with the built-in demo Meta and a fake real Meta, so no internet or Meta account was needed.
+
+| What was tested | Result |
+|---|---|
+| Demo mode is on by default; client logins learn nothing about the Meta setup | ✅ Pass |
+| Connect a client to a demo ad account and Page; no token appears in any answer | ✅ Pass |
+| One ad account and one Page can belong to one client only (shown as "used by another client", and refused) | ✅ Pass |
+| First sync brings 30 days of demo results; the number of demo leads equals the leads in the ad results | ✅ Pass |
+| Real manual and CSV data is untouched; totals = real + demo, nothing counted twice; demo is not counted as real API data | ✅ Pass |
+| Syncing again changes no past day and adds no duplicate leads; two separate installs get the same sample numbers | ✅ Pass |
+| "Simulate new lead" goes through the same code as a real Lead Ads webhook | ✅ Pass |
+| Reports with demo data are marked (screen and PDF) and cannot be emailed; reports without demo data are not marked | ✅ Pass |
+| Team members connect only their own clients; client logins cannot connect or simulate | ✅ Pass |
+| A client login sees only its own demo data, marked Demo | ✅ Pass |
+| Disconnecting a demo account removes only that client's demo data; "Remove all demo data" removes everything demo | ✅ Pass |
+| Saving a token: too short, refused by Meta, or missing `ads_read` → refused, demo mode kept | ✅ Pass |
+| Only the admin can save or remove the token | ✅ Pass |
+| A valid token is stored **encrypted**, never appears in any answer, removes all demo data and switches to live mode | ✅ Pass |
+| Live mode: connect the real ad account and Page, sync real results and leads (leads fetched with the Page token) | ✅ Pass |
+| A token that expires soon shows a warning | ✅ Pass |
+| Removing the token goes back to demo mode; token-connected clients show a clear message and resume when a token is added again | ✅ Pass |
+| A token in the server settings (`META_ACCESS_TOKEN`) also switches to live and removes demo data on start | ✅ Pass |
+| An expired token gives a clear next step ("Paste a new token…") | ✅ Pass |
+| Demo Meta itself: stable numbers, paging, no future days, today grows during the day, leads match results, Meta-style errors | ✅ Pass |
 
 ---
 
@@ -237,11 +268,14 @@ Each of the **5 client logins** was tested against **every other client**: 14 ki
 | 13 | Layout: filter dropdowns stacking, chart cards stretching, a cramped campaign-name column, a leads board over 9,000 px tall, invoice buttons wrapping, CPL/target wrapping on client cards, a squeezed search box and wrapping % changes on phones | All fixed and re-checked with screenshots |
 | 14 | Small code issues: a missing field in the invoice form, a wrong window size for the import window, a React warning in lead details | Fixed |
 | 15 | Accessibility: windows always faded in, even when the phone or computer is set to "reduce motion" | Animations are now turned off when "reduce motion" is set |
+| 16 | (Phase 3) After "Sync now", the message always said "Synced 0 rows" | It read a field the server never sent; it now shows days synced, new and updated rows, and new leads |
+| 17 | (Phase 3) The client page did not show which Facebook Page was connected, or whether the connection was a demo | The client page now gets the full connection details (still without any token) |
+| 18 | (Phase 3) Opening the leads list from a link with a source filter (e.g. only demo leads) ignored the filter, and the list view didn't show which leads were demo | The filter is read from the link, and demo leads show a Demo label in the list |
 
 While writing the tests, some first runs failed because of mistakes in the tests themselves (for example a wrong field name, or a test clicking a button with the same name elsewhere on the page). Those were fixed in the tests; they were not app bugs and are not counted above.
 
 ## Not covered by these tests
 
-- **Real Meta account:** the Meta API, Facebook Login and Lead Ads webhook were tested against a fake Meta server that answers like Meta does. Connecting a real account needs your Meta app ID and secret, plus Meta's App Review (see README).
+- **Real Meta account:** demo mode, the access-token switch, Facebook Login and the Lead Ads webhook were tested against the built-in demo Meta and a fake Meta server that answers like Meta does. Nothing was tested against Meta's real servers, because there is no Meta ad account yet. The first real token should be checked by hand: paste it in Settings → Meta API, connect one client and press Sync now.
 - **Real email sending:** tested with a fake mail server. Add your SMTP details to send real emails; until then, emails are kept in Settings → Email → Outbox.
 - **Browsers:** tested in Chrome (Chromium) on desktop and at phone size. Not tested on Safari, Firefox or real phones.

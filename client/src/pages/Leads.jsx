@@ -72,7 +72,7 @@ export function LeadsView({ clientId: fixedClient, embedded = false }) {
   const [params, setParams] = useSearchParams();
   const [view, setView] = useState(params.get('view') || 'board');
   const [q, setQ] = useState('');
-  const [source, setSource] = useState('');
+  const [source, setSource] = useState(['manual', 'csv', 'api', 'demo'].includes(params.get('source')) ? params.get('source') : '');
   const [assigned, setAssigned] = useState('');
   const [stage, setStage] = useState('');
   const [dates, setDates] = useState('all');
@@ -296,7 +296,7 @@ function LeadList({ query, onOpen, onPage }) {
                   {!query.client_id && auth.isStaff && <td data-label="Client">{l.client_name}</td>}
                   <td data-label="Phone" className="nowrap">{l.phone || '-'}</td>
                   <td data-label="Campaign">{l.campaign || '-'}<div className="small muted">{l.ad}</div></td>
-                  <td data-label="Stage"><StageBadge stage={l.stage} /></td>
+                  <td data-label="Stage"><span className="row" style={{ gap: 4 }}><StageBadge stage={l.stage} />{l.is_demo ? <SourceBadge source={l.source} demo /> : null}</span></td>
                   <td data-label="Assigned">{l.assignee_name || <span className="muted">-</span>}</td>
                   <td data-label="Follow-up">{l.follow_up_at && !['converted', 'lost'].includes(l.stage) ? <DueBadge iso={l.follow_up_at} /> : <span className="muted">-</span>}</td>
                   <td data-label="Received" className="nowrap">{fmtDateTime(l.created_at)}</td>

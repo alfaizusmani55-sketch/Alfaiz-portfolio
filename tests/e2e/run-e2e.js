@@ -420,6 +420,49 @@ async function main() {
       const inv = await api(page, '/api/invoices?client_id=1');
       assert(inv.body.invoices[0].status === 'paid', 'newest invoice not paid');
     });
+    await step('Meta demo mode: connect a demo ad account, sync, and see Demo data', async () => {
+      await page.goto(`${BASE}/clients/3`);
+      const card = page.locator('[data-testid=meta-card]');
+      await card.waitFor();
+      await card.locator('[data-testid=meta-connect]').click();
+      const modal = page.locator('.modal');
+      await modal.locator('#ma-acc option[value=demo103]').waitFor({ state: 'attached' });
+      await modal.locator('#ma-acc').selectOption('demo103');
+      await modal.locator('#ma-page').selectOption('demo-page-103');
+      await page.screenshot({ path: `${SHOTS}/13-meta-demo-choose.png` });
+      await modal.getByRole('button', { name: 'Connect', exact: true }).click();
+      await modal.waitFor({ state: 'detached', timeout: 20000 });
+      await card.locator('[data-testid=meta-sync]').waitFor();
+      const st = await api(page, '/api/meta/status?client_id=3');
+      assert(st.body.connection.mode === 'demo' && st.body.connection.last_synced_at, 'demo connection not synced');
+      const demoLeads = await api(page, '/api/leads?client_id=3&source=demo&limit=1');
+      assert(demoLeads.body.total > 0, 'no demo leads arrived');
+      await card.locator('[data-testid=meta-demo-lead]').click();
+      await page.waitForFunction(async (n) => (await (await fetch('/api/leads?client_id=3&source=demo&limit=1')).json()).total === n + 1, demoLeads.body.total);
+      await page.screenshot({ path: `${SHOTS}/14-meta-demo-card.png` });
+      // Demo badge on the campaign table and the leads list; demo leads cannot be dialled
+      await page.goto(`${BASE}/clients/3?tab=campaigns`);
+      await page.locator('.badge.src-demo').first().waitFor();
+      await page.goto(`${BASE}/leads?view=list&source=demo`);
+      await page.locator('.badge.src-demo').first().waitFor();
+      await page.goto(`${BASE}/`);
+      await page.locator('[data-testid=demo-note]').first().waitFor();
+    });
+    await step('Settings → Meta API shows demo mode and the token form; a wrong token is refused', async () => {
+      await page.goto(`${BASE}/settings`);
+      await page.getByRole('tab', { name: 'Meta API' }).or(page.getByRole('button', { name: 'Meta API' })).first().click();
+      await page.locator('[data-testid=meta-mode]').waitFor();
+      assert(/Demo mode/.test(await page.locator('[data-testid=meta-mode]').innerText()), 'demo mode not shown');
+      assert(/demo leads/.test(await page.locator('[data-testid=meta-demo-data]').innerText()), 'demo data summary missing');
+      await page.screenshot({ path: `${SHOTS}/15-meta-settings.png`, fullPage: true });
+      allowBadRequest = true;
+      await page.fill('#meta-token', 'short');
+      await page.click('[data-testid=meta-token-save]');
+      await page.getByText('does not look like a Meta access token').first().waitFor();
+      allowBadRequest = false;
+      const ov = await api(page, '/api/meta/overview');
+      assert(ov.body.mode === 'demo' && !ov.body.token, 'mode changed after a wrong token');
+    });
     await step('Every admin page opens without errors', async () => {
       for (const p of ['/clients', '/clients/1', '/clients/1?tab=campaigns', '/clients/1?tab=leads', '/clients/1?tab=reports', '/clients/1?tab=billing', '/reports', '/team', '/settings', '/account', '/leads?view=list', '/leads?view=conversion']) {
         await page.goto(BASE + p);

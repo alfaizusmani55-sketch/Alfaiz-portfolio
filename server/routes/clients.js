@@ -5,6 +5,7 @@ import { validate, HttpError, intParam } from '../lib/http.js';
 import { scopeSql, assertClientAccess, assertClientWrite } from '../lib/access.js';
 import { perClientTotals } from '../lib/analytics.js';
 import { startOfMonth, addDays } from '../../shared/dates.js';
+import { publicConnection } from '../lib/meta.js';
 import { nowIso } from '../db/index.js';
 
 const money = z.coerce.number().min(0, 'cannot be negative').max(1e10);
@@ -89,7 +90,7 @@ export default function clientRoutes(ctx) {
     const out = { ...present(c, st, req.user), team: teamOf(c.id) };
     if (req.user.role !== 'client') {
       out.open_alerts = db.prepare("SELECT COUNT(*) FROM alerts WHERE client_id = ? AND status = 'open'").pluck().get(c.id);
-      out.meta = db.prepare('SELECT ad_account_id, ad_account_name, status, last_synced_at, last_error, token_expires_at FROM meta_connections WHERE client_id = ?').get(c.id) || null;
+      out.meta = publicConnection(db.prepare('SELECT * FROM meta_connections WHERE client_id = ?').get(c.id));
     }
     if (req.user.role === 'admin') out.logins = db.prepare("SELECT id, name, email, active, last_login_at FROM users WHERE role = 'client' AND client_id = ?").all(c.id);
     res.json({ client: out });

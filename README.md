@@ -99,20 +99,47 @@ In production, no sample data or demo logins are created unless you set `SEED_DE
 
 ## Connecting the Meta API (optional)
 
-Without this, everything works with manual entry and CSV import. To sync automatically:
+Without Meta, everything works with manual entry and CSV import. The Meta connection has three modes, and the app picks the right one by itself:
+
+| Mode | When | What happens |
+|---|---|---|
+| **Demo** | No Meta token or app yet (the default) | A built-in "pretend Meta" gives sample ad accounts, daily ad results and Lead Ads leads. Everything from it is labelled **Demo**, demo leads can't be called or WhatsApped (the numbers are made up), and reports with demo data can't be emailed to clients. |
+| **Live, with an access token** | You paste a token in **Settings → Meta API** (or set `META_ACCESS_TOKEN`) | The token is checked with Meta and stored encrypted. **All demo data is removed** and real data is used from then on. |
+| **Live, with Facebook Login** | `META_APP_ID` and `META_APP_SECRET` are set | Each client can be connected with Facebook Login, and new leads arrive instantly through the webhook. |
+
+### Try it now (demo)
+
+1. Open a client → **Overview** → **Meta API** card → **Connect demo account**.
+2. Pick the demo ad account closest to the client's business, and its demo Page. The first sync brings 30 days of ad results and the matching leads.
+3. Use **Sync now** any time (the app also syncs every hour), and **Simulate new lead** to see a lead arrive like a real Lead Ads lead.
+4. To remove demo data: disconnect the client's demo account, or **Settings → Meta API → Remove all demo data**.
+
+The sample numbers are stable: syncing again never changes past days, and today's numbers grow during the day, like real Meta data.
+
+### Switch to real data (access token)
+
+1. In Meta Business Settings, make sure your agency's business has access to each client's ad account and Facebook Page.
+2. Create a token. Best: **Business Settings → Users → System users** → add a system user, give it the client ad accounts and Pages, then **Generate token** with expiry **Never**. Permissions: `ads_read`, `leads_retrieval`, `pages_show_list`, `pages_read_engagement`, `pages_manage_metadata`. (A Graph API Explorer token also works for a quick test, but expires in 1–2 hours.)
+3. Paste it in **Settings → Meta API → Save & check**. The app checks it with Meta, warns you about anything missing (for example no `leads_retrieval`, no ad accounts visible, or a token that expires soon), stores it encrypted and removes the demo data.
+4. Open each client → **Connect ad account** → choose their ad account and Page. Ad results (last 30 days on the first sync, then the last 7 days every hour) and new leads from the Page's lead forms are fetched automatically. Each ad account and Page can belong to one client only.
+
+Without a Meta app, leads arrive with each hourly sync (or **Sync now**). For instant leads, set up Facebook Login below.
+
+### Facebook Login and instant leads (advanced)
 
 1. Create an app at [developers.facebook.com](https://developers.facebook.com) (type **Business**). Add **Facebook Login for Business**, **Marketing API** and **Webhooks**.
 2. In Facebook Login settings, add the redirect URL: `https://YOUR-APP-URL/api/meta/callback`.
-3. Set `META_APP_ID`, `META_APP_SECRET` and `META_WEBHOOK_VERIFY_TOKEN` (any long random text) in `.env` and restart.
+3. Set `META_APP_ID`, `META_APP_SECRET` and `META_WEBHOOK_VERIFY_TOKEN` (any long random text) in `.env` and restart. With the app set, a short-lived token pasted in Settings is also swapped for a 60-day token.
 4. Webhooks: subscribe the **Page** object to the **leadgen** field with the callback URL `https://YOUR-APP-URL/api/meta/webhook` and your verify token.
-5. Permissions used: `ads_read`, `leads_retrieval`, `pages_show_list`, `pages_read_engagement`, `pages_manage_metadata`. To use them with your clients' accounts, Meta requires **App Review** and **Business Verification**.
-6. In the CRM, open a client → Overview → **Connect Meta**, log in, and choose the ad account and Facebook Page. Ad results then sync every 6 hours (or with **Sync now**), and new Lead Ads leads arrive instantly. API data is marked **API** and takes priority over CSV and manual data for the same days.
+5. To use these permissions with your clients' accounts, Meta requires **App Review** and **Business Verification**.
+
+API data is marked **API** and takes priority over CSV and manual data for the same ad and day. Demo data uses campaign names starting with "Demo · ", so it never mixes with real campaigns. Set `META_DEMO=false` to hide demo mode completely.
 
 ## Tests
 
 ```bash
-npm test            # 205 unit and API tests
-npm run test:e2e    # 33 browser checks in Chrome, desktop and phone size
+npm test            # 230 unit and API tests
+npm run test:e2e    # 35 browser checks in Chrome, desktop and phone size
 ```
 
 See [TEST_REPORT.md](TEST_REPORT.md) for what is tested and the results.
